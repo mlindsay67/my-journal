@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Journal — She Builds with Claude</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            terra: {
+              50: '#fdf5f0',
+              100: '#fbe8dd',
+              200: '#f5cdb5',
+              300: '#e8a882',
+              400: '#cc7e5e',
+              500: '#b8684a',
+              600: '#9a5139',
+              700: '#7a3f2e',
+              800: '#5c3024',
+              900: '#3d201a',
+            },
+            linen: '#faf6f1',
+            parchment: '#f3ece3',
+            ink: '#2c2420',
+            inkLight: '#6b5e54',
+          },
+          fontFamily: {
+            display: ['"Cormorant Garamond"', 'serif'],
+            body: ['"Lora"', 'serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Noise texture overlay */
+    .noise::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 256px 256px;
+    }
+
+    /* Custom scrollbar */
+    .sidebar-scroll::-webkit-scrollbar { width: 4px; }
+    .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: #e8a882; border-radius: 2px; }
+
+    /* Writing area */
+    .journal-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 600;
+      font-size: 2rem;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: #2c2420;
+      border: none;
+      outline: none;
+      background: transparent;
+      width: 100%;
+      resize: none;
+    }
+    .journal-title::placeholder { color: #c4b8ac; }
+
+    .journal-body {
+      font-family: 'Lora', serif;
+      font-weight: 400;
+      font-size: 1.05rem;
+      line-height: 1.75;
+      color: #2c2420;
+      border: none;
+      outline: none;
+      background: transparent;
+      width: 100%;
+      resize: none;
+      min-height: 60vh;
+    }
+    .journal-body::placeholder { color: #c4b8ac; }
+
+    /* Entry list item */
+    .entry-item {
+      transition: background-color 0.2s ease, transform 0.15s ease;
+      cursor: pointer;
+    }
+    .entry-item:hover {
+      background-color: #f3ece3;
+      transform: translateX(3px);
+    }
+    .entry-item:active { transform: translateX(1px); }
+    .entry-item.active {
+      background-color: #fbe8dd;
+      border-right: 3px solid #cc7e5e;
+    }
+
+    /* Fade in animation */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up {
+      animation: fadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Stagger children */
+    .stagger > *:nth-child(1) { animation-delay: 0.05s; }
+    .stagger > *:nth-child(2) { animation-delay: 0.1s; }
+    .stagger > *:nth-child(3) { animation-delay: 0.15s; }
+    .stagger > *:nth-child(4) { animation-delay: 0.2s; }
+    .stagger > *:nth-child(5) { animation-delay: 0.25s; }
+
+    /* Button states */
+    .btn-terra {
+      background-color: #cc7e5e;
+      color: white;
+      transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+    }
+    .btn-terra:hover {
+      background-color: #b8684a;
+      box-shadow: 0 4px 14px rgba(204, 126, 94, 0.3);
+    }
+    .btn-terra:focus-visible {
+      outline: 2px solid #cc7e5e;
+      outline-offset: 2px;
+    }
+    .btn-terra:active { transform: scale(0.97); }
+
+    .btn-ghost {
+      color: #6b5e54;
+      transition: color 0.2s ease, background-color 0.2s ease, transform 0.1s ease;
+    }
+    .btn-ghost:hover {
+      color: #2c2420;
+      background-color: #f3ece3;
+    }
+    .btn-ghost:focus-visible {
+      outline: 2px solid #cc7e5e;
+      outline-offset: 2px;
+    }
+    .btn-ghost:active { transform: scale(0.97); }
+
+    /* Delete button */
+    .btn-delete {
+      color: #b0a296;
+      transition: color 0.2s ease, transform 0.1s ease;
+    }
+    .btn-delete:hover { color: #c0392b; }
+    .btn-delete:focus-visible {
+      outline: 2px solid #c0392b;
+      outline-offset: 2px;
+    }
+    .btn-delete:active { transform: scale(0.95); }
+
+    /* Save indicator */
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .save-pulse { animation: pulse-dot 1.5s ease-in-out infinite; }
+
+    /* Modal */
+    .modal-overlay {
+      background: rgba(44, 36, 32, 0.4);
+      backdrop-filter: blur(4px);
+    }
+
+    /* Decorative line */
+    .ornament {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #c4b8ac;
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-family: 'Lora', serif;
+    }
+    .ornament::before, .ornament::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, transparent, #ddd2c5, transparent);
+    }
+
+    /* Mobile sidebar */
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+      .sidebar.open { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body class="noise bg-linen text-ink min-h-screen">
+
+  <div class="flex h-screen overflow-hidden">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar fixed md:relative z-40 w-72 h-full bg-white/70 border-r border-terra-100 flex flex-col md:transform-none">
+      <!-- Logo area -->
+      <div class="p-5 border-b border-terra-100">
+        <div class="flex items-center gap-3">
+          <img src="/brand_assets/new-logo2.png" alt="She Builds with Claude" class="h-10 w-auto">
+        </div>
+        <p class="mt-2 font-body text-xs text-inkLight tracking-wide uppercase">Personal Journal</p>
+      </div>
+
+      <!-- New entry button -->
+      <div class="p-4">
+        <button onclick="createNewEntry()" class="btn-terra w-full py-2.5 px-4 rounded-lg font-body text-sm font-medium flex items-center justify-center gap-2">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg>
+          New Entry
+        </button>
+      </div>
+
+      <!-- Entry list -->
+      <div class="flex-1 overflow-y-auto sidebar-scroll px-2 pb-4">
+        <div id="entryList" class="space-y-1 stagger"></div>
+        <div id="emptyState" class="hidden px-4 py-12 text-center">
+          <div class="text-4xl mb-3 opacity-30">&#9998;</div>
+          <p class="font-body text-sm text-inkLight">No entries yet.</p>
+          <p class="font-body text-xs text-inkLight/60 mt-1">Start writing your first entry.</p>
+        </div>
+      </div>
+
+      <!-- Sidebar footer -->
+      <div class="p-4 border-t border-terra-100">
+        <p class="font-body text-[10px] text-inkLight/50 text-center tracking-widest uppercase">Built with Claude</p>
+      </div>
+    </aside>
+
+    <!-- Mobile overlay -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-ink/30 z-30 hidden md:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- Main content -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+      <!-- Top bar -->
+      <header class="flex items-center justify-between px-6 py-4 border-b border-terra-100/50 bg-linen/80 backdrop-blur-sm">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="btn-ghost md:hidden p-2 rounded-lg">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="17" y2="6"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="14" x2="17" y2="14"/></svg>
+          </button>
+          <div id="headerDate" class="font-display text-lg text-inkLight font-medium"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="saveStatus" class="font-body text-xs text-inkLight/60 mr-2"></span>
+          <button onclick="saveEntry()" id="saveBtn" class="btn-terra py-2 px-5 rounded-lg font-body text-sm font-medium hidden">
+            Save
+          </button>
+          <button onclick="confirmDelete()" id="deleteBtn" class="btn-delete p-2 rounded-lg hidden" title="Delete entry">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12M7 5V3.5a1 1 0 011-1h2a1 1 0 011 1V5m2 0v9.5a1.5 1.5 0 01-1.5 1.5h-5A1.5 1.5 0 015 14.5V5"/><line x1="8" y1="8" x2="8" y2="13"/><line x1="10" y1="8" x2="10" y2="13"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Editor area -->
+      <div id="editorArea" class="flex-1 overflow-y-auto">
+        <!-- Welcome state -->
+        <div id="welcomeState" class="flex items-center justify-center h-full">
+          <div class="text-center px-8 max-w-md fade-up" style="opacity:0">
+            <div class="w-16 h-16 mx-auto mb-6 rounded-2xl bg-terra-100 flex items-center justify-center">
+              <svg width="28" height="28" fill="none" stroke="#cc7e5e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 6h16M4 6v14a2 2 0 002 2h12a2 2 0 002-2V6M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
+                <line x1="8" y1="11" x2="16" y2="11"/>
+                <line x1="8" y1="15" x2="13" y2="15"/>
+              </svg>
+            </div>
+            <h2 class="font-display text-3xl text-ink font-600 mb-3" style="letter-spacing:-0.02em">Your Journal</h2>
+            <p class="font-body text-sm text-inkLight leading-relaxed">Select an entry from the sidebar or create a new one to begin writing.</p>
+          </div>
+        </div>
+
+        <!-- Editor -->
+        <div id="editor" class="hidden max-w-2xl mx-auto px-6 md:px-12 py-10 fade-up" style="opacity:0">
+          <input type="text" id="entryTitle" class="journal-title mb-1" placeholder="Untitled entry">
+          <div class="ornament my-5"><span id="entryDateDisplay"></span></div>
+          <textarea id="entryBody" class="journal-body" placeholder="Write your thoughts..."></textarea>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Delete confirmation modal -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+    <div class="modal-overlay absolute inset-0" onclick="closeDeleteModal()"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl p-8 max-w-sm mx-4 fade-up" style="opacity:0;box-shadow: 0 25px 60px rgba(44,36,32,0.15), 0 4px 16px rgba(204,126,94,0.1)">
+      <h3 class="font-display text-xl font-600 text-ink mb-2">Delete this entry?</h3>
+      <p class="font-body text-sm text-inkLight leading-relaxed mb-6">This action cannot be undone. Your entry will be permanently removed.</p>
+      <div class="flex gap-3 justify-end">
+        <button onclick="closeDeleteModal()" class="btn-ghost px-5 py-2.5 rounded-lg font-body text-sm font-medium">Cancel</button>
+        <button onclick="deleteEntry()" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg font-body text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-red-600 focus-visible:outline-offset-2 active:scale-[0.97]">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let entries = [];
+    let currentEntryId = null;
+    let isDirty = false;
+
+    // DOM refs
+    const entryList = document.getElementById('entryList');
+    const emptyState = document.getElementById('emptyState');
+    const welcomeState = document.getElementById('welcomeState');
+    const editorEl = document.getElementById('editor');
+    const titleInput = document.getElementById('entryTitle');
+    const bodyInput = document.getElementById('entryBody');
+    const headerDate = document.getElementById('headerDate');
+    const saveBtn = document.getElementById('saveBtn');
+    const deleteBtn = document.getElementById('deleteBtn');
+    const saveStatus = document.getElementById('saveStatus');
+    const deleteModal = document.getElementById('deleteModal');
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    const entryDateDisplay = document.getElementById('entryDateDisplay');
+
+    // Format date for display
+    function formatDate(dateStr) {
+      const d = new Date(dateStr + 'T12:00:00');
+      return d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    function formatDateShort(dateStr) {
+      const d = new Date(dateStr + 'T12:00:00');
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+      const entryDate = new Date(dateStr + 'T12:00:00');
+
+      if (entryDate.toDateString() === today.toDateString()) return 'Today';
+
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      if (entryDate.toDateString() === yesterday.toDateString()) return 'Yesterday';
+
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    // API calls
+    async function fetchEntries() {
+      const res = await fetch('/api/entries');
+      entries = await res.json();
+      renderEntryList();
+    }
+
+    async function createNewEntry() {
+      const res = await fetch('/api/entries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: '', body: '', date: todayISO() })
+      });
+      const entry = await res.json();
+      entries.unshift(entry);
+      renderEntryList();
+      selectEntry(entry.id);
+      titleInput.focus();
+      closeSidebar();
+    }
+
+    async function saveEntry() {
+      if (!currentEntryId) return;
+      saveStatus.textContent = 'Saving...';
+      saveStatus.classList.add('save-pulse');
+
+      const res = await fetch(`/api/entries/${currentEntryId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: titleInput.value,
+          body: bodyInput.value,
+        })
+      });
+      const updated = await res.json();
+
+      const idx = entries.findIndex(e => e.id === currentEntryId);
+      if (idx !== -1) entries[idx] = updated;
+      renderEntryList();
+      isDirty = false;
+
+      saveStatus.classList.remove('save-pulse');
+      saveStatus.textContent = 'Saved';
+      setTimeout(() => { if (!isDirty) saveStatus.textContent = ''; }, 2000);
+    }
+
+    async function deleteEntry() {
+      if (!currentEntryId) return;
+      await fetch(`/api/entries/${currentEntryId}`, { method: 'DELETE' });
+      entries = entries.filter(e => e.id !== currentEntryId);
+      currentEntryId = null;
+      closeDeleteModal();
+      renderEntryList();
+      showWelcome();
+    }
+
+    // UI
+    function renderEntryList() {
+      if (entries.length === 0) {
+        entryList.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      let lastDateLabel = '';
+      let html = '';
+
+      entries.forEach((entry, i) => {
+        const dateLabel = formatDateShort(entry.date);
+        if (dateLabel !== lastDateLabel) {
+          html += `<div class="px-3 pt-${i === 0 ? '1' : '4'} pb-1 font-body text-[10px] text-inkLight/50 tracking-widest uppercase">${dateLabel}</div>`;
+          lastDateLabel = dateLabel;
+        }
+        const isActive = entry.id === currentEntryId;
+        const title = entry.title || 'Untitled';
+        const preview = entry.body ? entry.body.substring(0, 60).replace(/\n/g, ' ') : 'No content';
+        html += `
+          <div class="entry-item rounded-lg px-3 py-2.5 ${isActive ? 'active' : ''}" onclick="selectEntry(${entry.id})">
+            <div class="font-display text-sm font-600 text-ink truncate" style="letter-spacing:-0.01em">${escapeHtml(title)}</div>
+            <div class="font-body text-xs text-inkLight/60 truncate mt-0.5">${escapeHtml(preview)}</div>
+          </div>
+        `;
+      });
+
+      entryList.innerHTML = html;
+    }
+
+    function selectEntry(id) {
+      if (isDirty && currentEntryId) {
+        saveEntry().then(() => loadEntry(id));
+      } else {
+        loadEntry(id);
+      }
+    }
+
+    function loadEntry(id) {
+      currentEntryId = id;
+      const entry = entries.find(e => e.id === id);
+      if (!entry) return;
+
+      titleInput.value = entry.title;
+      bodyInput.value = entry.body;
+      headerDate.textContent = formatDate(entry.date);
+      entryDateDisplay.textContent = formatDate(entry.date);
+
+      welcomeState.classList.add('hidden');
+      editorEl.classList.remove('hidden');
+      editorEl.style.opacity = '0';
+      requestAnimationFrame(() => { editorEl.style.opacity = ''; });
+      saveBtn.classList.remove('hidden');
+      deleteBtn.classList.remove('hidden');
+      isDirty = false;
+      saveStatus.textContent = '';
+
+      renderEntryList();
+      autoResize(bodyInput);
+    }
+
+    function showWelcome() {
+      welcomeState.classList.remove('hidden');
+      editorEl.classList.add('hidden');
+      saveBtn.classList.add('hidden');
+      deleteBtn.classList.add('hidden');
+      headerDate.textContent = '';
+      saveStatus.textContent = '';
+    }
+
+    function confirmDelete() {
+      deleteModal.classList.remove('hidden');
+      deleteModal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      deleteModal.classList.add('hidden');
+      deleteModal.classList.remove('flex');
+    }
+
+    function toggleSidebar() {
+      sidebar.classList.toggle('open');
+      sidebarOverlay.classList.toggle('hidden');
+    }
+
+    function closeSidebar() {
+      sidebar.classList.remove('open');
+      sidebarOverlay.classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+    }
+
+    // Event listeners
+    titleInput.addEventListener('input', () => { isDirty = true; });
+    bodyInput.addEventListener('input', () => {
+      isDirty = true;
+      autoResize(bodyInput);
+    });
+
+    // Keyboard shortcut: Cmd/Ctrl+S to save
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault();
+        if (currentEntryId) saveEntry();
+      }
+    });
+
+    // Initialize
+    fetchEntries().then(() => {
+      if (entries.length === 0) {
+        showWelcome();
+      } else {
+        showWelcome();
+      }
+    });
+  </script>
+</body>
+</html>
