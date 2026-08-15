@@ -1,0 +1,4 @@
+Date,Amount,Currency,Stream,Offer,Client or member,Type,Source,VAT applicable,Payment ref,Notes
+2026-07-14,147.00,GBP,Cohorts and courses,Sprint - founding cohort,Example Student,One-off,Community,No,pi_example001,Founding cohort price
+2026-07-28,1141.00,GBP,DFY consulting,3-phase engagement,Interior Designers Ltd,One-off,Referral,No,INV-2026-004,Claude setup + n8n + tool research
+2026-08-05,147.00,GBP,Cohorts and courses,Sprint - cohort 2,Example Student 2,One-off,Free cohort,No,pi_example002,
