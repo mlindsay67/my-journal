@@ -1,8 +1,12 @@
-# Data — Notion import files
+# Data — schemas and import files
 
-Six CSVs matching the six databases in `TRACKING.md`. Each has correct headers and 1–3 example rows so Notion infers property types correctly on import.
+Six CSVs matching the six databases in `TRACKING.md`, plus `quarterly-targets.csv` (the full Q4 2026 → Q4 2030 plan, which reconciles exactly to the annual totals in `REVENUE-MODEL.md`).
 
-## How to import
+> **The Notion databases are already built and seeded** — see [Business OS — Tracker](https://app.notion.com/p/3bd20add4589817fb99bef3372560166). You don't need to import anything.
+>
+> These files are kept as the **canonical schema definition**: they're what you'd rebuild from if Notion breaks, if you move to a spreadsheet, or if you want Claude to read your numbers straight from the repo. Keep them in sync at the quarterly review, or delete them if Notion sticks and you never look at them.
+
+## How to import (only if rebuilding)
 
 1. Notion → new page "Business OS" → `/database` → **Import** → CSV
 2. Notion guesses property types from the data. Fix these by hand after import:

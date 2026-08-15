@@ -1,5 +1,29 @@
 # Tracking
 
+## ✅ Already built
+
+The Notion tracker is live at **[Business OS — Tracker](https://app.notion.com/p/3bd20add4589817fb99bef3372560166)** (under 💼 Business & Strategy).
+
+All six databases exist, with formulas working and seed data in place:
+
+| Database | State |
+|---|---|
+| Revenue Log | 2 rows — the interior designers engagement and a Sprint placeholder. **Replace the Sprint placeholder with real per-student rows from Stripe.** |
+| Metrics Monthly | 18 rows, Jul 2026 → Dec 2027, monthly targets pre-filled from `data/quarterly-targets.csv`. `Pct of target` and `Churn pct` calculate automatically. |
+| Pipeline | 3 rows — the photography studio proposal, plus the two Q4 pipeline-building jobs. `Weighted value` calculates automatically. |
+| Clients | 1 row — interior designers, with the case-study and retainer actions noted |
+| Members | empty — populate at the November launch |
+| Experiments | 3 rows — the membership launch, the Sprint price rise, and the free-cohort conversion test |
+
+**Two things left to do by hand** (the API can't set them):
+
+1. **Create the views** listed under *Build order* below — especially Pipeline → Board by Stage, and Pipeline filtered to `Next action date` before today.
+2. **Backfill the rest of 2026** from Stripe into Revenue Log.
+
+The CSVs in `data/` remain the canonical schema definition, so the structure can be rebuilt or moved to a spreadsheet without losing anything.
+
+---
+
 ## The recommendation
 
 **Notion is the system of record. n8n feeds it from Stripe. You close it manually once a month.**
